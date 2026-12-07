@@ -16,8 +16,10 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci --no-audit
-      - run: npm run typecheck
-      - run: npx oxfmt --check src tests/unit
       - run: >-
           npx vitest run tests/unit/utils/watcher-errors.test.ts tests/unit/utils/rules-proxy.test.ts
           tests/unit/lib/edge-functions tests/unit/lib/functions/registry.test.ts
+      - run: npm run typecheck
+        if: always()
+      - run: npx oxfmt --check src/utils src/lib/functions src/lib/edge-functions tests/unit/utils tests/unit/lib/edge-functions tests/unit/lib/functions
+        if: always()

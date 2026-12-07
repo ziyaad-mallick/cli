@@ -83,7 +83,7 @@ describe('setupWatchers', () => {
     const { watchDebounced } = await import('@netlify/dev-utils')
     vi.mocked(watchDebounced).mockClear()
 
-    const registry = makeRegistry()
+    const registry = makeRegistry({ configPath: join(projectDir, 'netlify.toml') })
     await asInternals(registry).setupWatchers()
 
     const watchers = await Promise.all(vi.mocked(watchDebounced).mock.results.map(({ value }) => value as unknown))
