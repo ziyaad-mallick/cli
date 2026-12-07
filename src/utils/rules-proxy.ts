@@ -10,12 +10,13 @@ import { fileExistsAsync } from '../lib/fs.js'
 import { NETLIFYDEVERR, NETLIFYDEVLOG, log, type NormalizedCachedConfigConfig } from './command-helpers.js'
 import { parseRedirects } from './redirects.js'
 import type { Request, Rewriter } from './types.js'
+import { warnOnLockedFileErrors } from './watcher-errors.js'
 
 const watchers: FSWatcher[] = []
 
 export const onChanges = function (files: string[], listener: () => unknown): void {
   files.forEach((file) => {
-    const watcher = chokidar.watch(file)
+    const watcher = warnOnLockedFileErrors(chokidar.watch(file))
     watcher.on('change', listener)
     watcher.on('unlink', listener)
     watchers.push(watcher)

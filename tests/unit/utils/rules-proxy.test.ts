@@ -6,7 +6,7 @@ import jwt from 'jsonwebtoken'
 import { afterEach, describe, expect, test, vi } from 'vitest'
 
 import type { NormalizedCachedConfigConfig } from '../../../src/utils/command-helpers.js'
-import { createRewriter, getLanguage, getWatchers } from '../../../src/utils/rules-proxy.js'
+import { createRewriter, getLanguage, getWatchers, onChanges } from '../../../src/utils/rules-proxy.js'
 import type { Request } from '../../../src/utils/types.js'
 
 describe('getLanguage', () => {
@@ -14,6 +14,25 @@ describe('getLanguage', () => {
     const language = getLanguage({ 'accept-language': 'ur' })
 
     expect(language).toBe('ur')
+  })
+})
+
+describe('onChanges', () => {
+  test('does not crash when the watcher reports a locked file', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'rules-proxy-'))
+    const file = join(directory, '_redirects')
+    await writeFile(file, '/old /new 301\n')
+
+    onChanges([file], vi.fn())
+    const [watcher] = getWatchers().splice(0)
+
+    try {
+      const error = Object.assign(new Error(`EBUSY: resource busy or locked, watch '${file}'`), { code: 'EBUSY' })
+      expect(() => watcher.emit('error', error)).not.toThrow()
+    } finally {
+      await watcher.close()
+      await rm(directory, { force: true, recursive: true })
+    }
   })
 })
 

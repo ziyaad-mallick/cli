@@ -21,6 +21,7 @@ import {
 } from '../../utils/command-helpers.js'
 import type { FeatureFlags } from '../../utils/feature-flags.js'
 import { MultiMap } from '../../utils/multimap.js'
+import { warnOnLockedFileErrors } from '../../utils/watcher-errors.js'
 import { getPathInProject } from '../settings.js'
 
 import { DIST_IMPORT_MAP_PATH } from './consts.js'
@@ -724,15 +725,17 @@ export class EdgeFunctionsRegistryImpl implements EdgeFunctionsRegistry {
 
     // Creating a watcher for the config file. When it changes, we update the
     // declarations and see if we need to register or unregister any functions.
-    await watchDebounced(this.configPath, {
-      onChange: async () => {
-        const newConfig = await this.getUpdatedConfig()
+    warnOnLockedFileErrors(
+      await watchDebounced(this.configPath, {
+        onChange: async () => {
+          const newConfig = await this.getUpdatedConfig()
 
-        this.declarationsFromTOML = EdgeFunctionsRegistryImpl.getDeclarationsFromTOML(newConfig)
+          this.declarationsFromTOML = EdgeFunctionsRegistryImpl.getDeclarationsFromTOML(newConfig)
 
-        await this.checkForAddedOrDeletedFunctions()
-      },
-    })
+          await this.checkForAddedOrDeletedFunctions()
+        },
+      }),
+    )
   }
 
   private get edgeFunctionsDirectories() {
@@ -770,12 +773,14 @@ export class EdgeFunctionsRegistryImpl implements EdgeFunctionsRegistry {
       this.internalImportMapPath,
     ]
 
-    this.functionsWatcher = await watchDebounced(this.edgeFunctionsDirectories, {
-      ignored,
-      onAdd: () => this.checkForAddedOrDeletedFunctions(),
-      onChange: (paths) => this.handleFileChange(paths),
-      onUnlink: () => this.checkForAddedOrDeletedFunctions(),
-    })
+    this.functionsWatcher = warnOnLockedFileErrors(
+      await watchDebounced(this.edgeFunctionsDirectories, {
+        ignored,
+        onAdd: () => this.checkForAddedOrDeletedFunctions(),
+        onChange: (paths) => this.handleFileChange(paths),
+        onUnlink: () => this.checkForAddedOrDeletedFunctions(),
+      }),
+    )
 
     // The initial build may have finished before the watcher was created, in
     // which case its dependencies haven't been picked up by a sync yet.

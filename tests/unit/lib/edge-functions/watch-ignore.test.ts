@@ -17,7 +17,7 @@ vi.mock('@netlify/dev-utils', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@netlify/dev-utils')>()
   return {
     ...actual,
-    watchDebounced: vi.fn().mockResolvedValue({ close: vi.fn(), add: vi.fn(), unwatch: vi.fn() }),
+    watchDebounced: vi.fn().mockResolvedValue({ close: vi.fn(), add: vi.fn(), unwatch: vi.fn(), on: vi.fn() }),
   }
 })
 

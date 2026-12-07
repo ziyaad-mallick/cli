@@ -26,6 +26,7 @@ import { BACKGROUND_FUNCTIONS_WARNING } from '../log.js'
 import { getPathInProject } from '../settings.js'
 import type { AIGatewayContext } from '@netlify/ai/bootstrap'
 import type { ServerSettings } from '../../utils/types.js'
+import { warnOnLockedFileErrors } from '../../utils/watcher-errors.js'
 
 import NetlifyFunction from './netlify-function.js'
 import runtimes, { type BaseBuildResult } from './runtimes/index.js'
@@ -253,11 +254,13 @@ export class FunctionsRegistry {
     // we create a new watcher and watch them.
     if (srcFilesDiff.added.size !== 0) {
       const filesToWatch = [...srcFilesDiff.added, ...includedFiles]
-      const newWatcher = await watchDebounced(filesToWatch, {
-        onChange: () => {
-          this.buildFunctionAndWatchFiles(func, false)
-        },
-      })
+      const newWatcher = warnOnLockedFileErrors(
+        await watchDebounced(filesToWatch, {
+          onChange: () => {
+            this.buildFunctionAndWatchFiles(func, false)
+          },
+        }),
+      )
 
       this.functionWatchers.set(func.name, newWatcher)
     }
@@ -613,15 +616,17 @@ export class FunctionsRegistry {
       return
     }
 
-    const watcher = await watchDebounced(directory, {
-      depth: 1,
-      onAdd: () => {
-        this.scan([directory])
-      },
-      onUnlink: () => {
-        this.scan([directory])
-      },
-    })
+    const watcher = warnOnLockedFileErrors(
+      await watchDebounced(directory, {
+        depth: 1,
+        onAdd: () => {
+          this.scan([directory])
+        },
+        onUnlink: () => {
+          this.scan([directory])
+        },
+      }),
+    )
 
     this.directoryWatchers.set(directory, watcher)
   }

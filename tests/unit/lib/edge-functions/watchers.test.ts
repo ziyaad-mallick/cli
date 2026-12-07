@@ -11,7 +11,7 @@ vi.mock('@netlify/dev-utils', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@netlify/dev-utils')>()
   return {
     ...actual,
-    watchDebounced: vi.fn().mockResolvedValue({ close: vi.fn(), add: vi.fn(), unwatch: vi.fn() }),
+    watchDebounced: vi.fn().mockResolvedValue({ close: vi.fn(), add: vi.fn(), unwatch: vi.fn(), on: vi.fn() }),
   }
 })
 
@@ -77,6 +77,20 @@ describe('setupWatchers', () => {
     const directoriesTarget = watchedTargets.find((target) => Array.isArray(target))
     expect(directoriesTarget).toEqual(expect.arrayContaining([internalFunctionsDir, userFunctionsDir]))
     expect(directoriesTarget).not.toContain(projectDir)
+  })
+
+  test('listens for watcher errors so a locked file does not crash the CLI', async () => {
+    const { watchDebounced } = await import('@netlify/dev-utils')
+    vi.mocked(watchDebounced).mockClear()
+
+    const registry = makeRegistry({ configPath: join(projectDir, 'netlify.toml') })
+    await asInternals(registry).setupWatchers()
+
+    const watchers = await Promise.all(vi.mocked(watchDebounced).mock.results.map(({ value }) => value as unknown))
+    expect(watchers).toHaveLength(2)
+    for (const watcher of watchers as { on: ReturnType<typeof vi.fn> }[]) {
+      expect(watcher.on).toHaveBeenCalledWith('error', expect.any(Function))
+    }
   })
 
   test('includes the frameworks API directory when running serve', async () => {
