@@ -41,7 +41,7 @@ vi.mock('@netlify/dev-utils', async () => {
 
   return {
     ...helpers,
-    watchDebounced: vi.fn().mockImplementation(() => Promise.resolve({})),
+    watchDebounced: vi.fn().mockImplementation(() => Promise.resolve({ on: vi.fn() })),
   }
 })
 
